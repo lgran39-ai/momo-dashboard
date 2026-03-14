@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MOMO ランクダッシュボード</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#080c16;font-family:'Noto Sans JP','Oswald',sans-serif}
+#login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#080c16}
+.login-box{background:rgba(30,41,59,0.6);border:1px solid rgba(148,163,184,0.1);border-radius:16px;padding:40px;text-align:center;max-width:360px;width:90%}
+.login-box h1{font-family:'Oswald',sans-serif;font-size:22px;color:#e2e8f0;letter-spacing:3px;margin-bottom:8px}
+.login-box p{font-size:12px;color:#64748b;margin-bottom:24px}
+.login-box input{width:100%;padding:12px 16px;border-radius:8px;border:1px solid rgba(148,163,184,0.15);background:rgba(15,23,42,0.6);color:#e2e8f0;font-size:14px;outline:none;margin-bottom:12px;font-family:'Oswald',sans-serif;letter-spacing:1px}
+.login-box input:focus{border-color:rgba(239,68,68,0.4)}
+.login-box button{width:100%;padding:12px;border-radius:8px;border:none;background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;font-family:'Oswald',sans-serif;font-size:14px;letter-spacing:2px;cursor:pointer;transition:opacity 0.2s}
+.login-box button:hover{opacity:0.9}
+.login-error{color:#ef4444;font-size:11px;margin-top:8px;display:none}
+</style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div id="login-screen">
+<div class="login-box">
+<div style="font-size:36px;margin-bottom:12px">🎮</div>
+<h1>MOMO ランクダッシュボード</h1>
+<p>コーチ陣専用 — パスワードを入力してください</p>
+<input type="password" id="pw-input" placeholder="パスワード" onkeydown="if(event.key==='Enter')checkPw()">
+<button onclick="checkPw()">ログイン</button>
+<div class="login-error" id="pw-error">パスワードが正しくありません</div>
+</div>
+</div>
+
+<!-- Dashboard (hidden until login) -->
+<div id="app-root" style="display:none"></div>
+
+<script>
+const PW_HASH = "d993cf43939a3adfb355d7d8f7af027d385d684c350a4b62400405bc7f6b29dc";
+async function checkPw(){
+  const pw = document.getElementById('pw-input').value;
+  const enc = new TextEncoder();
+  const hash = await crypto.subtle.digest('SHA-256', enc.encode(pw));
+  const hex = Array.from(new Uint8Array(hash)).map(b=>b.toString(16).padStart(2,'0')).join('');
+  if(hex === PW_HASH){
+    document.getElementById('login-screen').style.display='none';
+    document.getElementById('app-root').style.display='block';
+    loadApp();
+  } else {
+    document.getElementById('pw-error').style.display='block';
+    document.getElementById('pw-input').value='';
+  }
+}
+function loadApp(){
+  const s1=document.createElement('script');s1.src='https://unpkg.com/react@18/umd/react.production.min.js';
+  const s2=document.createElement('script');s2.src='https://unpkg.com/react-dom@18/umd/react-dom.production.min.js';
+  const s3=document.createElement('script');s3.src='https://unpkg.com/@babel/standalone/babel.min.js';
+  s1.onload=()=>{s2.onload=()=>{s3.onload=()=>{
+    const appScript=document.createElement('script');
+    appScript.type='text/babel';
+    appScript.textContent=document.getElementById('app-jsx').textContent;
+    document.body.appendChild(appScript);
+    // Trigger Babel to process the new script
+    Babel.transformScriptTags();
+  };document.head.appendChild(s3)};document.head.appendChild(s2)};document.head.appendChild(s1);
+}
+</script>
+
+<script type="text/plain" id="app-jsx">
+const { useState } = React;
+
+
+const MOMO = {name:"momo",riotId:"장태산휴양림#KR1",server:"KR",totalMatches:198,overall:{winrate:46.5,avg_kda:1.79,avg_cs:201.3,avg_damage:21811},cs_at:{cs_at_10:72.5,cs_at_15:113.2,gold_diff_at_10:270}};
+const GOLD_CURVE = {win:[0,1,24,28,81,134,207,286,322,385,499,555,640,714,809,988,941,941,1120,1045,1219,1180,1151,1369,1434,1406,1096,1371,708,1068,928],lose:[0,-3,-12,-5,9,-21,22,31,39,87,71,73,89,50,32,-197,182,231,193,85,295,62,305,348,425,388,347,324,103,661,805]};
+const WIN_LOSE = {win:{games:92,kills:6.1,deaths:4.1,assists:6.6,cs:215.0,damage:24150,kda:3.08,cs10:76.2,gd10:499},lose:{games:106,kills:3.7,deaths:6.8,assists:3.9,cs:189.4,damage:19782,kda:1.11,cs10:69.3,gd10:71}};
+const CHAMP_VS = [{mu:"Renekton vs Gnar",g:6,wr:66.7,gd10:376,k:5.7,d:5.2},{mu:"Renekton vs Ambessa",g:6,wr:66.7,gd10:654,k:3.7,d:5.7},{mu:"Ambessa vs Rumble",g:4,wr:0.0,gd10:-190,k:4.2,d:8.5},{mu:"Aatrox vs Gangplank",g:4,wr:50.0,gd10:1214,k:11.0,d:4.8},{mu:"Ambessa vs Renekton",g:3,wr:33.3,gd10:652,k:9.3,d:6.3},{mu:"Renekton vs Yone",g:3,wr:33.3,gd10:906,k:7.0,d:7.7},{mu:"Zaahen vs Renekton",g:3,wr:66.7,gd10:200,k:7.3,d:3.7},{mu:"Ambessa vs Malphite",g:3,wr:66.7,gd10:590,k:6.7,d:4.0},{mu:"Renekton vs Jayce",g:3,wr:33.3,gd10:113,k:7.3,d:7.7},{mu:"KSante vs Rumble",g:3,wr:33.3,gd10:-199,k:2.3,d:5.3},{mu:"Zaahen vs Nasus",g:2,wr:0.0,gd10:1026,k:8.5,d:5.5},{mu:"Renekton vs Nasus",g:2,wr:0.0,gd10:-152,k:0.0,d:3.0}];
+const DAILY = [{date:"02/28",g:8,wr:50,cs10:64.5},{date:"03/01",g:18,wr:39,cs10:70.3},{date:"03/02",g:7,wr:29,cs10:76.0},{date:"03/03",g:11,wr:36,cs10:77.2},{date:"03/04",g:11,wr:45,cs10:70.9},{date:"03/05",g:9,wr:44,cs10:67.1},{date:"03/06",g:10,wr:40,cs10:68.7},{date:"03/09",g:13,wr:46,cs10:61.2},{date:"03/10",g:10,wr:60,cs10:69.0},{date:"03/11",g:7,wr:86,cs10:68.0},{date:"03/12",g:4,wr:25,cs10:88.5},{date:"03/13",g:17,wr:53,cs10:75.5},{date:"03/14",g:8,wr:38,cs10:89.2}];
+const DEATH_PHASES = [{label:"Lv1-3（0-5分）",count:122,pct:11.1,danger:false},{label:"Lv4-6（5-10分）",count:162,pct:14.7,danger:false},{label:"Lv7-9（10-15分）",count:211,pct:19.2,danger:false},{label:"中盤（15-25分）",count:409,pct:37.2,danger:true},{label:"終盤（25分+）",count:195,pct:17.7,danger:false}];
+const CHAMPIONS = [{name:"Renekton",g:32,wr:50.0,kda:1.74},{name:"Ambessa",g:26,wr:38.5,kda:1.63},{name:"K'Sante",g:16,wr:62.5,kda:2.04},{name:"Gnar",g:15,wr:66.7,kda:2.47},{name:"Rek'Sai",g:13,wr:61.5,kda:2.04},{name:"Zaahen",g:12,wr:50.0,kda:2.31},{name:"Rumble",g:11,wr:36.4,kda:1.41},{name:"Jax",g:8,wr:50.0,kda:1.04},{name:"Aatrox",g:7,wr:28.6,kda:2.11},{name:"Aurora",g:7,wr:57.1,kda:2.0}];
+const COMPARISON = [
+  {champ:"Gnar",mG:15,mWr:66.7,mKda:2.47,aG:78,aWr:46.2,aKda:1.93,tier:"S"},
+  {champ:"K'Sante",mG:16,mWr:62.5,mKda:2.04,aG:97,aWr:53.6,aKda:2.37,tier:"A"},
+  {champ:"Sylas",mG:3,mWr:100,mKda:6.14,aG:15,aWr:46.7,aKda:1.91,tier:"S"},
+  {champ:"Camille",mG:3,mWr:66.7,mKda:5.0,aG:16,aWr:56.2,aKda:2.04,tier:"A"},
+  {champ:"Sion",mG:3,mWr:66.7,mKda:3.18,aG:77,aWr:49.4,aKda:2.25,tier:"A"},
+  {champ:"Zaahen",mG:12,mWr:50.0,mKda:2.31,aG:101,aWr:44.6,aKda:1.76,tier:"B"},
+  {champ:"Jax",mG:8,mWr:50.0,mKda:1.04,aG:65,aWr:47.7,aKda:1.56,tier:"B"},
+  {champ:"Aatrox",mG:5,mWr:40.0,mKda:3.04,aG:61,aWr:44.3,aKda:1.68,tier:"B"},
+  {champ:"Yorick",mG:2,mWr:50.0,mKda:1.89,aG:15,aWr:26.7,aKda:1.44,tier:"B"},
+  {champ:"Renekton",mG:32,mWr:50.0,mKda:1.74,aG:61,aWr:57.4,aKda:1.78,tier:"C"},
+  {champ:"Ambessa",mG:26,mWr:38.5,mKda:1.63,aG:77,aWr:45.5,aKda:1.77,tier:"C"},
+  {champ:"Rumble",mG:11,mWr:36.4,mKda:1.41,aG:51,aWr:49.0,aKda:2.18,tier:"D"},
+  {champ:"Aurora",mG:7,mWr:57.1,mKda:2.0,aG:13,aWr:69.2,aKda:2.67,tier:"C"},
+  {champ:"Irelia",mG:3,mWr:33.3,mKda:0.92,aG:29,aWr:48.3,aKda:1.24,tier:"D"},
+  {champ:"Gwen",mG:6,mWr:16.7,mKda:0.72,aG:43,aWr:58.1,aKda:1.38,tier:"F"},
+  {champ:"Vladimir",mG:2,mWr:0.0,mKda:1.75,aG:8,aWr:50.0,aKda:1.88,tier:"F"},
+  {champ:"Kennen",mG:2,mWr:0.0,mKda:1.56,aG:21,aWr:38.1,aKda:2.04,tier:"F"},
+];
+
+const CC={};function gc(n){if(CC[n])return CC[n];let h=0;for(let i=0;i<n.length;i++)h=n.charCodeAt(i)+((h<<5)-h);CC[n]=`hsl(${Math.abs(h)%360},50%,42%)`;return CC[n];}
+function CI({name,size=32}){return (<div style={{width:size,height:size,borderRadius:"50%",background:`linear-gradient(135deg,${gc(name)},${gc(name)}cc)`,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:F,fontWeight:700,fontSize:size*.36,color:"#fff",textShadow:"0 1px 2px rgba(0,0,0,0.4)",border:"2px solid rgba(255,255,255,0.12)",flexShrink:0}}>{name.replace(/[^A-Za-z]/g,"").slice(0,2).toUpperCase()}</div>);}
+function Bar({value,max,color,h=8}){return (<div style={{width:"100%",height:h,background:"rgba(30,41,59,0.5)",borderRadius:h/2,overflow:"hidden"}}><div style={{width:`${Math.min(100,Math.max(0,(value/max)*100))}%`,height:"100%",background:color,borderRadius:h/2,transition:"width 0.8s ease"}}/></div>);}
+function Note({color,children}){return (<div style={{marginTop:8,padding:"9px 12px",background:`${color}11`,borderRadius:8,border:`1px solid ${color}33`}}><div style={{fontSize:11,color:`${color}cc`,lineHeight:1.8}}>{children}</div></div>);}
+
+const F="'Oswald',sans-serif";
+const stH={fontFamily:F,fontSize:15,fontWeight:700,color:"#94a3b8",letterSpacing:2,textTransform:"uppercase",marginBottom:6,marginTop:0};
+const stSub={fontSize:11,color:"#64748b",marginBottom:10,lineHeight:1.5};
+const crd={background:"rgba(30,41,59,0.4)",borderRadius:12,padding:"14px 16px",border:"1px solid rgba(148,163,184,0.08)"};
+const wrC=v=>v>=55?"#22c55e":v>=45?"#eab308":"#ef4444";
+const gdC=v=>v>200?"#22c55e":v>0?"#86efac":v>-200?"#94a3b8":"#ef4444";
+const tierC=t=>t==="S"?"#22c55e":t==="A"?"#86efac":t==="B"?"#eab308":t==="C"?"#f97316":t==="D"?"#ef4444":"#dc2626";
+
+function VsAverage(){
+  const groups=[
+    {label:"✅ 平均より強い（優先ピック推奨）",color:"#22c55e",items:COMPARISON.filter(c=>c.tier==="S"||c.tier==="A")},
+    {label:"➖ 平均レベル",color:"#eab308",items:COMPARISON.filter(c=>c.tier==="B")},
+    {label:"⚠️ 平均より弱い（要改善 or ピック回避）",color:"#ef4444",items:COMPARISON.filter(c=>c.tier==="C"||c.tier==="D"||c.tier==="F")},
+  ];
+  return (<div><h2 style={stH}>チャンピオン別 高ランク帯平均との比較</h2><p style={stSub}>KR/JPダイヤ〜チャレンジャー帯の同チャンピオン使用者平均と、momoの成績を比較。</p>
+    {groups.map((grp,gi)=>(<div key={gi} style={{marginBottom:12}}>
+      <div style={{fontFamily:F,fontSize:12,color:grp.color,letterSpacing:2,marginBottom:6}}>{grp.label}</div>
+      <div style={{...crd,padding:"0 12px"}}>
+        <div style={{display:"grid",gridTemplateColumns:"42px 1fr 68px 68px 56px",alignItems:"center",gap:4,padding:"8px 0",borderBottom:"1px solid rgba(148,163,184,0.12)"}}>
+          <div/><div style={{fontFamily:F,fontSize:9,color:"#475569"}}>チャンプ</div>
+          <div style={{textAlign:"center",fontFamily:F,fontSize:9,color:"#475569"}}>勝率<br/><span style={{color:"#334155"}}>momo / 平均</span></div>
+          <div style={{textAlign:"center",fontFamily:F,fontSize:9,color:"#475569"}}>KDA<br/><span style={{color:"#334155"}}>momo / 平均</span></div>
+          <div style={{textAlign:"center",fontFamily:F,fontSize:9,color:"#475569"}}>勝率差</div>
+        </div>
+        {grp.items.map((c,i)=>{const wd=c.mWr-c.aWr;const kd=c.mKda-c.aKda;return (<div key={i} style={{display:"grid",gridTemplateColumns:"42px 1fr 68px 68px 56px",alignItems:"center",gap:4,padding:"9px 0",borderBottom:i<grp.items.length-1?"1px solid rgba(148,163,184,0.06)":"none"}}>
+          <CI name={c.champ} size={30}/>
+          <div><div style={{display:"flex",alignItems:"center",gap:6}}><span style={{fontFamily:F,fontSize:13,color:"#e2e8f0",letterSpacing:1}}>{c.champ}</span><span style={{fontFamily:F,fontSize:10,padding:"1px 6px",borderRadius:4,background:`${tierC(c.tier)}22`,color:tierC(c.tier),border:`1px solid ${tierC(c.tier)}44`}}>{c.tier}</span></div><div style={{fontSize:9,color:"#475569",marginTop:1}}>{c.mG}試合</div></div>
+          <div style={{textAlign:"center"}}><span style={{fontFamily:F,fontSize:13,color:wrC(c.mWr)}}>{c.mWr}%</span><span style={{fontSize:10,color:"#475569"}}> / {c.aWr}%</span></div>
+          <div style={{textAlign:"center"}}><span style={{fontFamily:F,fontSize:13,color:kd>=0?"#86efac":"#ef4444"}}>{c.mKda}</span><span style={{fontSize:10,color:"#475569"}}> / {c.aKda}</span></div>
+          <div style={{textAlign:"center",fontFamily:F,fontSize:14,fontWeight:700,color:wd>0?"#22c55e":"#ef4444"}}>{wd>0?"+":""}{wd.toFixed(1)}%</div>
+        </div>);})}
+      </div>
+    </div>))}
+    <Note color="#8b5cf6"><strong>📋 コーチングサマリー:</strong><br/>🟢 <strong>Gnar(+20.2%), K'Sante(+8.9%)</strong> を軸にピック。<br/>🔴 <strong>Renekton(-15.6%)</strong> 最多使用だが平均以下。見直しが必要。<br/>🔴 <strong>Gwen(-44.8%)</strong> 即座にプールから外すべき。</Note>
+  </div>);
+}
+
+const CHAMP_GOLD = {
+  "全体":{momo:[0,1,24,28,81,134,207,286,322,385,499,555,640,714,809,988,941,941,1120,1045,1219],avg:[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],g:198,ag:994,note:"momoの全チャンプ平均（198試合）。高ランク帯平均は994試合のTOP全体。10分で+499G。"},
+  "Renekton":{momo:[0,0,0,68,120,172,294,403,422,350,383,446,451,497,556,489,968,1034,1210,1092,1210],avg:[0,0,0,0,0,66,0,0,0,0,364,0,0,0,0,332,0,0,0,0,339],g:32,ag:61,note:"momo GD@10=+383 vs 高ランク帯平均+364。ほぼ同等。15分以降momoが+489 vs 平均+332で上回る。"},
+  "Ambessa":{momo:[0,-1,9,-20,26,-42,-33,-60,24,69,128,154,250,275,318,354,308,165,126,171,35],avg:[0,0,0,0,0,-22,0,0,0,0,-3,0,0,0,0,24,0,0,0,0,221],g:26,ag:77,note:"momo GD@10=+128 vs 高ランク帯平均-3。momoは+131G上回る。ただし20分で平均+221に対しmomo+35と失速。"},
+  "K'Sante":{momo:[0,0,-3,-14,-33,-17,0,-33,-13,221,259,359,461,535,547,440,1151,809,1001,983,1070],avg:[0,0,0,0,0,-1,0,0,0,0,127,0,0,0,0,234,0,0,0,0,182],g:16,ag:97,note:"momo GD@10=+259 vs 高ランク帯平均+127。momoは+132G上回る。15分+440 vs 平均+234。K'Santeの使いこなし度が高い。"},
+  "Gnar":{momo:[0,1,12,30,60,96,272,342,419,578,548,648,734,819,898,1087,1375,1544,1629,1638,1925],avg:[0,0,0,0,0,-49,0,0,0,0,81,0,0,0,0,207,0,0,0,0,278],g:15,ag:78,note:"momo GD@10=+548 vs 高ランク帯平均+81。momoは+467G上回る。全時間帯で圧倒的な差。momoの最強チャンプ。"},
+  "Rumble":{momo:[0,0,7,-29,111,-19,-23,39,-24,-15,-6,-70,-74,-110,-168,-455,-247,-188,-313,-316,-480],avg:[0,0,0,0,0,103,0,0,0,0,159,0,0,0,0,410,0,0,0,0,471],g:11,ag:51,note:"momo GD@10=-6 vs 高ランク帯平均+159。momoは-165G下回る。高ランク帯平均は全時間帯でプラスなのにmomoはマイナス。使用停止推奨。"},
+  "Gwen":{momo:[0,1,33,-22,40,61,9,-46,-173,-145,-180,-144,-136,71,20,-429,287,192,83,-18,-3],avg:[0,0,0,0,0,-38,0,0,0,0,-141,0,0,0,0,-266,0,0,0,0,-422],g:6,ag:43,note:"momo GD@10=-180 vs 高ランク帯平均-141。両方マイナスだが、momoの方が-39G悪い。高ランク帯でもGwenは厳しいチャンプ。"},
+};
+
+function GoldCurve(){
+  const [sel,setSel] = useState("Renekton");
+  const data = CHAMP_GOLD[sel];
+  const w=640,h=240,px=44,py=24,cw=w-px*2,ch=h-py*2;
+  const allV=[...data.momo,...data.avg];
+  const maxY=Math.max(...allV.map(Math.abs),500);
+  const len=Math.min(data.momo.length,data.avg.length);
+  const toX=i=>(i/(len-1))*cw+px;
+  const toY=v=>ch/2-((v/maxY)*(ch/2))+py;
+  const mkPath=arr=>"M"+arr.slice(0,len).map((v,i)=>`${toX(i)},${toY(v)}`).join("L");
+  const gd10m=data.momo[10]||0;
+  const gd10a=data.avg[10]||0;
+  const diff10=gd10m-gd10a;
+
+  return (<div><h2 style={stH}>momo vs 高ランク帯平均 Gold差推移</h2><p style={stSub}>同一チャンピオンでの対面とのゴールド差推移を比較。🔴 momo / ⚪ 高ランク帯平均（KR/JPダイヤ〜チャレンジャー）</p>
+    <div style={{display:"flex",flexWrap:"wrap",gap:4,marginBottom:10}}>
+      {Object.keys(CHAMP_GOLD).map(c => (
+        <button key={c} onClick={()=>setSel(c)} style={{
+          padding:"5px 10px",borderRadius:8,fontFamily:F,fontSize:11,letterSpacing:1,cursor:"pointer",
+          background:sel===c?"rgba(239,68,68,0.2)":"rgba(30,41,59,0.5)",
+          border:sel===c?"1px solid rgba(239,68,68,0.4)":"1px solid rgba(148,163,184,0.1)",
+          color:sel===c?"#fca5a5":"#94a3b8",display:"flex",alignItems:"center",gap:5
+        }}>
+          {c!=="全体"&&<CI name={c} size={16}/>}{c} <span style={{fontSize:9,color:"#475569"}}>(momo:{CHAMP_GOLD[c].g} / 高ランク帯平均:{CHAMP_GOLD[c].ag}試合)</span>
+        </button>
+      ))}
+    </div>
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:6,marginBottom:10}}>
+      <div style={{background:"rgba(239,68,68,0.08)",borderRadius:8,padding:"8px 10px",textAlign:"center",border:"1px solid rgba(239,68,68,0.2)"}}>
+        <div style={{fontSize:8,color:"#64748b",fontFamily:F,letterSpacing:1}}>MOMO GD@10</div>
+        <div style={{fontFamily:F,fontSize:18,fontWeight:700,color:gd10m>=0?"#22c55e":"#ef4444"}}>{gd10m>0?"+":""}{gd10m}G</div>
+      </div>
+      <div style={{background:"rgba(148,163,184,0.08)",borderRadius:8,padding:"8px 10px",textAlign:"center",border:"1px solid rgba(148,163,184,0.15)"}}>
+        <div style={{fontSize:8,color:"#64748b",fontFamily:F,letterSpacing:1}}>高ランク帯平均 GD@10</div>
+        <div style={{fontFamily:F,fontSize:18,fontWeight:700,color:gd10a>0?"#86efac":gd10a<0?"#fca5a5":"#94a3b8"}}>{gd10a>0?"+":""}{gd10a}G</div>
+      </div>
+      <div style={{background:diff10>0?"rgba(34,197,94,0.08)":"rgba(239,68,68,0.08)",borderRadius:8,padding:"8px 10px",textAlign:"center",border:`1px solid ${diff10>0?"rgba(34,197,94,0.2)":"rgba(239,68,68,0.2)"}`}}>
+        <div style={{fontSize:8,color:"#64748b",fontFamily:F,letterSpacing:1}}>momoが上回る差</div>
+        <div style={{fontFamily:F,fontSize:18,fontWeight:700,color:diff10>0?"#22c55e":"#ef4444"}}>{diff10>0?"+":""}{diff10}G</div>
+      </div>
+    </div>
+    <div style={{...crd,padding:"10px 8px",overflow:"hidden"}}>
+      <svg viewBox={`0 0 ${w} ${h}`} style={{width:"100%",height:"auto"}}>
+        <line x1={px} y1={toY(0)} x2={w-px} y2={toY(0)} stroke="#334155" strokeWidth="1" strokeDasharray="4"/>
+        {[-1500,-1000,-500,500,1000,1500].filter(v=>Math.abs(v)<=maxY*1.1).map(v => (
+          <g key={v}><line x1={px} y1={toY(v)} x2={w-px} y2={toY(v)} stroke="#1e293b" strokeWidth="0.5"/>
+          <text x={px-4} y={toY(v)+4} fill="#475569" fontSize="9" textAnchor="end" fontFamily={F}>{v>0?"+":""}{v}G</text></g>
+        ))}
+        {[0,5,10,15,20].map(i => (
+          <text key={i} x={toX(i)} y={h-4} fill="#475569" fontSize="9" textAnchor="middle" fontFamily={F}>{i}分</text>
+        ))}
+        <path d={mkPath(data.avg)} fill="none" stroke="#64748b" strokeWidth="2" strokeLinecap="round" strokeDasharray="6 3"/>
+        <path d={mkPath(data.momo)} fill="none" stroke="#ef4444" strokeWidth="3" strokeLinecap="round"/>
+        <circle cx={toX(10)} cy={toY(gd10m)} r="5" fill="#ef4444" stroke="#fff" strokeWidth="1.5"/>
+        {gd10a!==0&&<circle cx={toX(10)} cy={toY(gd10a)} r="5" fill="#64748b" stroke="#fff" strokeWidth="1.5"/>}
+        {gd10m!==0&&<text x={toX(10)+10} y={toY(gd10m)-8} fill="#ef4444" fontSize="10" fontFamily={F} fontWeight="700">momo {gd10m>0?"+":""}{gd10m}G</text>}
+        {gd10a!==0&&<text x={toX(10)+10} y={toY(gd10a)+16} fill="#94a3b8" fontSize="10" fontFamily={F}>平均 {gd10a>0?"+":""}{gd10a}G</text>}
+        <rect x={w-px-130} y={py} width={125} height={40} rx="4" fill="rgba(15,23,42,0.85)"/>
+        <line x1={w-px-122} y1={py+14} x2={w-px-100} y2={py+14} stroke="#ef4444" strokeWidth="3"/>
+        <text x={w-px-96} y={py+17} fill="#ef4444" fontSize="9" fontFamily={F}>momo ({data.g}試合)</text>
+        <line x1={w-px-122} y1={py+30} x2={w-px-100} y2={py+30} stroke="#64748b" strokeWidth="2" strokeDasharray="4 2"/>
+        <text x={w-px-96} y={py+33} fill="#94a3b8" fontSize="9" fontFamily={F}>高ランク帯平均 ({data.ag}試合)</text>
+      </svg>
+      <Note color="#eab308">🔑 <strong>{sel}:</strong> {data.note}</Note>
+    </div>
+  </div>);
+}
+
+function WinLose(){
+  const w=WIN_LOSE.win,l=WIN_LOSE.lose;
+  const rows=[{label:"KDA",wv:w.kda,lv:l.kda,fmt:v=>v.toFixed(2)},{label:"キル",wv:w.kills,lv:l.kills,fmt:v=>v.toFixed(1)},{label:"デス",wv:w.deaths,lv:l.deaths,fmt:v=>v.toFixed(1),inv:true},{label:"アシスト",wv:w.assists,lv:l.assists,fmt:v=>v.toFixed(1)},{label:"CS",wv:w.cs,lv:l.cs,fmt:v=>v.toFixed(0)},{label:"CS@10分",wv:w.cs10,lv:l.cs10,fmt:v=>v.toFixed(1)},{label:"Gold差@10",wv:w.gd10,lv:l.gd10,fmt:v=>(v>0?"+":"")+v},{label:"ダメージ",wv:w.damage,lv:l.damage,fmt:v=>(v/1000).toFixed(1)+"k"}];
+  return (<div><h2 style={stH}>勝ち試合 vs 負け試合</h2><p style={stSub}>92勝と106敗で各指標がどう違うか。勝つために何が必要かが見える。</p>
+    <div style={crd}><div style={{display:"grid",gridTemplateColumns:"1fr 70px 1fr",marginBottom:8}}><div style={{fontFamily:F,fontSize:13,color:"#22c55e",textAlign:"center",letterSpacing:1}}>🟢 勝ち（{w.games}試合）</div><div/><div style={{fontFamily:F,fontSize:13,color:"#ef4444",textAlign:"center",letterSpacing:1}}>🔴 負け（{l.games}試合）</div></div>
+    {rows.map((r,i)=>{const better=r.inv?(r.wv<r.lv):(r.wv>r.lv);return (<div key={i} style={{display:"grid",gridTemplateColumns:"1fr 70px 1fr",alignItems:"center",padding:"6px 0",borderBottom:i<rows.length-1?"1px solid rgba(148,163,184,0.06)":"none"}}><span style={{fontFamily:F,fontSize:14,color:better?"#22c55e":"#94a3b8",textAlign:"center"}}>{r.fmt(r.wv)}</span><div style={{textAlign:"center",fontFamily:F,fontSize:10,color:"#64748b"}}>{r.label}</div><span style={{fontFamily:F,fontSize:14,color:!better?"#ef4444":"#94a3b8",textAlign:"center"}}>{r.fmt(r.lv)}</span></div>);})}
+    <Note color="#22c55e">📊 <strong>最大の差はデス数（4.1 vs 6.8）。</strong>デスを2回減らすだけで勝率が大幅改善。</Note></div></div>);
+}
+
+function ChampMatchups(){
+  return (<div><h2 style={stH}>チャンプ別 対面成績</h2><p style={stSub}>momoが使ったチャンプ×対面チャンプの組み合わせ別。GD@10=10分時点のゴールド差。</p>
+    <div style={{...crd,padding:"0 12px"}}><div style={{display:"grid",gridTemplateColumns:"54px 1fr 32px 42px 52px 42px",alignItems:"center",gap:4,padding:"8px 0",borderBottom:"1px solid rgba(148,163,184,0.12)"}}><div/><div style={{fontFamily:F,fontSize:9,color:"#475569"}}>マッチアップ</div><div style={{textAlign:"center",fontFamily:F,fontSize:9,color:"#475569"}}>試合</div><div style={{textAlign:"center",fontFamily:F,fontSize:9,color:"#475569"}}>勝率</div><div style={{textAlign:"center",fontFamily:F,fontSize:9,color:"#475569"}}>GD@10</div><div style={{textAlign:"center",fontFamily:F,fontSize:9,color:"#475569"}}>K/D</div></div>
+    {CHAMP_VS.map((m,i)=>{const[a,b]=m.mu.split(" vs ");return (<div key={i} style={{display:"grid",gridTemplateColumns:"54px 1fr 32px 42px 52px 42px",alignItems:"center",gap:4,padding:"8px 0",borderBottom:i<CHAMP_VS.length-1?"1px solid rgba(148,163,184,0.06)":"none"}}><div style={{display:"flex",gap:2}}><CI name={a} size={22}/><CI name={b} size={22}/></div><div style={{fontFamily:F,fontSize:11,color:"#e2e8f0",letterSpacing:1,overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{m.mu}</div><div style={{textAlign:"center",fontFamily:F,fontSize:11,color:"#94a3b8"}}>{m.g}</div><div style={{textAlign:"center",fontFamily:F,fontSize:11,color:wrC(m.wr)}}>{m.wr}%</div><div style={{textAlign:"center",fontFamily:F,fontSize:11,color:gdC(m.gd10)}}>{m.gd10>0?"+":""}{m.gd10}</div><div style={{textAlign:"center",fontFamily:F,fontSize:11,color:"#94a3b8"}}>{m.k}/{m.d}</div></div>);})}
+    </div><Note color="#ef4444">⚠️ <strong>Ambessa vs Rumble: 4戦全敗。</strong>Renekton vs Yone: GD+906で勝率33%→レーン勝ちをマクロに繋げられていない。</Note></div>);
+}
+
+function DailyPerf(){
+  const maxG=Math.max(...DAILY.map(d=>d.g));
+  return (<div><h2 style={stH}>日別パフォーマンス</h2><p style={stSub}>直近2週間の日ごと成績。試合数・勝率・CS@10分。</p>
+    <div style={{...crd,padding:"0 12px"}}><div style={{display:"grid",gridTemplateColumns:"40px 1fr 28px 40px 40px",alignItems:"center",gap:6,padding:"8px 0",borderBottom:"1px solid rgba(148,163,184,0.12)"}}><div style={{fontFamily:F,fontSize:9,color:"#475569"}}>日付</div><div style={{fontFamily:F,fontSize:9,color:"#475569"}}>試合数</div><div/><div style={{textAlign:"right",fontFamily:F,fontSize:9,color:"#475569"}}>勝率</div><div style={{textAlign:"right",fontFamily:F,fontSize:9,color:"#475569"}}>CS@10</div></div>
+    {DAILY.map((d,i)=>(<div key={i} style={{display:"grid",gridTemplateColumns:"40px 1fr 28px 40px 40px",alignItems:"center",gap:6,padding:"6px 0",borderBottom:i<DAILY.length-1?"1px solid rgba(148,163,184,0.06)":"none"}}><span style={{fontFamily:F,fontSize:11,color:"#94a3b8"}}>{d.date}</span><Bar value={d.g} max={maxG} color={wrC(d.wr)} h={6}/><span style={{fontFamily:F,fontSize:11,color:"#94a3b8",textAlign:"right"}}>{d.g}G</span><span style={{fontFamily:F,fontSize:11,color:wrC(d.wr),textAlign:"right"}}>{d.wr}%</span><span style={{fontFamily:F,fontSize:11,color:d.cs10>=75?"#22c55e":"#94a3b8",textAlign:"right"}}>{d.cs10}</span></div>))}
+    </div><Note color="#eab308">📈 <strong>CS@10は改善傾向（3/14: 89.2）。</strong>3/11の86%勝率→3/12の25%に急落。連勝後のメンタル管理に注意。</Note></div>);
+}
+
+const CHAMP_DEATHS = {
+  "全体":{g:198,dpg:5.5,avgDpg:5.0,avgG:994,phases:[{l:"0-5分",m:0.53},{l:"5-10分",m:0.73},{l:"10-15分",m:0.94},{l:"15-25分",m:1.79},{l:"25分+",m:0.87}],worst:"15-25分",note:"中盤（15-25分）のデスが1.79/試合で最多。高ランク帯平均5.0（994試合）に対しmomo5.5で+0.5多い。"},
+  "Renekton":{g:32,dpg:5.9,avgDpg:4.8,avgG:61,phases:[{l:"0-5分",m:0.69},{l:"5-10分",m:1.09},{l:"10-15分",m:1.03},{l:"15-25分",m:1.91},{l:"25分+",m:1.19}],worst:"15-25分",note:"momoは5.9/試合 vs 高ランク帯平均4.8/61試合（+1.1多い）。中盤1.91が最多。レーンで勝ってもその後のデスが平均より多い。"},
+  "Ambessa":{g:26,dpg:6.3,avgDpg:5.4,avgG:77,phases:[{l:"0-5分",m:0.65},{l:"5-10分",m:0.77},{l:"10-15分",m:0.88},{l:"15-25分",m:2.38},{l:"25分+",m:1.62}],worst:"15-25分",note:"momoは6.3/試合 vs 高ランク帯平均5.4/77試合（+0.9多い）。中盤2.38は高ランク帯でも異常値。"},
+  "K'Sante":{g:16,dpg:4.9,avgDpg:4.4,avgG:97,phases:[{l:"0-5分",m:0.62},{l:"5-10分",m:0.81},{l:"10-15分",m:1.0},{l:"15-25分",m:1.31},{l:"25分+",m:1.12}],worst:"15-25分",note:"momoは4.9/試合 vs 高ランク帯平均4.4/97試合（+0.5）。ほぼ平均レベル。タンクとして適切。"},
+  "Gnar":{g:15,dpg:4.0,avgDpg:4.7,avgG:78,phases:[{l:"0-5分",m:0.67},{l:"5-10分",m:0.87},{l:"10-15分",m:0.87},{l:"15-25分",m:1.13},{l:"25分+",m:0.47}],worst:"15-25分",note:"momoは4.0/試合 vs 高ランク帯平均4.7/78試合（-0.7少ない）。唯一平均より少ないチャンプ。"},
+  "Rumble":{g:11,dpg:5.5,avgDpg:5.2,avgG:51,phases:[{l:"0-5分",m:0.64},{l:"5-10分",m:0.91},{l:"10-15分",m:1.09},{l:"15-25分",m:2.18},{l:"25分+",m:0.73}],worst:"15-25分",note:"momoは5.5/試合 vs 高ランク帯平均5.2/51試合（+0.3）。中盤2.18が高い。"},
+  "Gwen":{g:6,dpg:7.8,avgDpg:6.1,avgG:43,phases:[{l:"0-5分",m:0.5},{l:"5-10分",m:1.5},{l:"10-15分",m:1.17},{l:"15-25分",m:3.17},{l:"25分+",m:1.5}],worst:"15-25分",note:"momoは7.8/試合 vs 高ランク帯平均6.1/43試合（+1.7多い）。最大の差。即使用停止推奨。"},
+  "Jax":{g:8,dpg:6.1,avgDpg:5.4,avgG:65,phases:[{l:"0-5分",m:0.88},{l:"5-10分",m:0.5},{l:"10-15分",m:1.5},{l:"15-25分",m:2.75},{l:"25分+",m:0.5}],worst:"15-25分",note:"momoは6.1/試合 vs 高ランク帯平均5.4/65試合（+0.7多い）。中盤2.75が非常に高い。"},
+  "Zaahen":{g:12,dpg:5.1,avgDpg:4.7,avgG:101,phases:[{l:"0-5分",m:0.33},{l:"5-10分",m:0.42},{l:"10-15分",m:1.0},{l:"15-25分",m:2.17},{l:"25分+",m:1.17}],worst:"15-25分",note:"momoは5.1/試合 vs 高ランク帯平均4.7/101試合（+0.4）。序盤安定だが中盤2.17が急増。"},
+};
+
+function DeathAnalysis(){
+  const [sel,setSel]=useState("全体");
+  const data=CHAMP_DEATHS[sel];
+  const maxDpg=Math.max(...data.phases.map(p=>p.m));
+  const diff=Math.round((data.dpg-data.avgDpg)*10)/10;
+  
+  const champRank=[
+    {c:"Gnar",dpg:4.0,avg:4.7},{c:"K'Sante",dpg:4.9,avg:4.4},{c:"Zaahen",dpg:5.1,avg:4.7},
+    {c:"Rumble",dpg:5.5,avg:5.2},{c:"Renekton",dpg:5.9,avg:4.8},{c:"Jax",dpg:6.1,avg:5.4},
+    {c:"Ambessa",dpg:6.3,avg:5.4},{c:"Gwen",dpg:7.8,avg:6.1},
+  ];
+  const maxDpgRank=Math.max(...champRank.map(c=>c.dpg),7);
+
+  return (<div><h2 style={stH}>チャンピオン別 デス分析 vs 高ランク帯平均</h2><p style={stSub}>各チャンプでのデス数を高ランク帯平均と比較。赤=平均より多い、緑=平均より少ない。</p>
+    <div style={{display:"flex",flexWrap:"wrap",gap:4,marginBottom:10}}>
+      {Object.keys(CHAMP_DEATHS).map(c => (
+        <button key={c} onClick={()=>setSel(c)} style={{
+          padding:"5px 10px",borderRadius:8,fontFamily:F,fontSize:11,letterSpacing:1,cursor:"pointer",
+          background:sel===c?"rgba(239,68,68,0.2)":"rgba(30,41,59,0.5)",
+          border:sel===c?"1px solid rgba(239,68,68,0.4)":"1px solid rgba(148,163,184,0.1)",
+          color:sel===c?"#fca5a5":"#94a3b8",display:"flex",alignItems:"center",gap:5
+        }}>
+          {c!=="全体"&&<CI name={c} size={16}/>}{c} <span style={{fontSize:9,color:"#475569"}}>({CHAMP_DEATHS[c].g}G)</span>
+        </button>
+      ))}
+    </div>
+
+    {/* Comparison header */}
+    <div style={{display:"grid",gridTemplateColumns:"1fr 1fr 1fr",gap:6,marginBottom:10}}>
+      <div style={{background:"rgba(239,68,68,0.08)",borderRadius:8,padding:"8px 10px",textAlign:"center",border:"1px solid rgba(239,68,68,0.2)"}}>
+        <div style={{fontSize:8,color:"#64748b",fontFamily:F,letterSpacing:1}}>MOMO デス/試合</div>
+        <div style={{fontFamily:F,fontSize:20,fontWeight:700,color:data.dpg<=4.5?"#22c55e":data.dpg<=5.5?"#eab308":"#ef4444"}}>{data.dpg}</div>
+      </div>
+      <div style={{background:"rgba(148,163,184,0.08)",borderRadius:8,padding:"8px 10px",textAlign:"center",border:"1px solid rgba(148,163,184,0.15)"}}>
+        <div style={{fontSize:8,color:"#64748b",fontFamily:F,letterSpacing:1}}>高ランク帯平均（{data.avgG}試合）</div>
+        <div style={{fontFamily:F,fontSize:20,fontWeight:700,color:"#94a3b8"}}>{data.avgDpg}</div>
+      </div>
+      <div style={{background:diff<=0?"rgba(34,197,94,0.08)":"rgba(239,68,68,0.08)",borderRadius:8,padding:"8px 10px",textAlign:"center",border:`1px solid ${diff<=0?"rgba(34,197,94,0.2)":"rgba(239,68,68,0.2)"}`}}>
+        <div style={{fontSize:8,color:"#64748b",fontFamily:F,letterSpacing:1}}>momoの差</div>
+        <div style={{fontFamily:F,fontSize:20,fontWeight:700,color:diff<=0?"#22c55e":"#ef4444"}}>{diff>0?"+":""}{diff}</div>
+      </div>
+    </div>
+
+    {/* Phase bars */}
+    <div style={crd}>
+      <div style={{display:"grid",gridTemplateColumns:"70px 1fr 50px",gap:6,marginBottom:4,padding:"0 0 4px",borderBottom:"1px solid rgba(148,163,184,0.1)"}}>
+        <div style={{fontFamily:F,fontSize:9,color:"#475569"}}>時間帯</div><div/><div style={{textAlign:"right",fontFamily:F,fontSize:9,color:"#475569"}}>デス/試合</div>
+      </div>
+      {data.phases.map((p,i)=>{
+        const isDanger = p.m === Math.max(...data.phases.map(x=>x.m));
+        return (<div key={i} style={{display:"grid",gridTemplateColumns:"70px 1fr 50px",gap:6,alignItems:"center",padding:"6px 0",borderBottom:i<data.phases.length-1?"1px solid rgba(148,163,184,0.06)":"none"}}>
+          <span style={{fontFamily:F,fontSize:11,color:isDanger?"#ef4444":"#94a3b8",fontWeight:isDanger?700:400}}>{p.l}{isDanger?" 🔴":""}</span>
+          <Bar value={p.m} max={maxDpg} color={isDanger?"#ef4444":p.m>=1.5?"#f97316":"rgba(148,163,184,0.3)"} h={isDanger?12:8}/>
+          <span style={{textAlign:"right",fontFamily:F,fontSize:12,color:isDanger?"#ef4444":p.m>=1.5?"#f97316":"#94a3b8",fontWeight:isDanger?700:400}}>{p.m}</span>
+        </div>);
+      })}
+    </div>
+
+    {/* Champion death ranking with avg comparison */}
+    <div style={{marginTop:12}}><div style={{fontFamily:F,fontSize:11,color:"#64748b",letterSpacing:1,marginBottom:6}}>チャンプ別 デス/試合 vs 高ランク帯平均</div>
+    <div style={{...crd,padding:"0 12px"}}>
+      <div style={{display:"grid",gridTemplateColumns:"80px 1fr 40px 40px 44px",gap:4,alignItems:"center",padding:"8px 0",borderBottom:"1px solid rgba(148,163,184,0.12)"}}>
+        <div style={{fontFamily:F,fontSize:9,color:"#475569"}}>チャンプ</div><div/><div style={{textAlign:"right",fontFamily:F,fontSize:9,color:"#ef4444"}}>momo</div><div style={{textAlign:"right",fontFamily:F,fontSize:9,color:"#64748b"}}>平均</div><div style={{textAlign:"right",fontFamily:F,fontSize:9,color:"#475569"}}>差</div>
+      </div>
+      {champRank.map((cr,i)=>{
+        const d=cr.dpg-cr.avg;
+        return (<div key={i} style={{display:"grid",gridTemplateColumns:"80px 1fr 40px 40px 44px",gap:4,alignItems:"center",padding:"6px 0",borderBottom:i<champRank.length-1?"1px solid rgba(148,163,184,0.06)":"none",background:cr.c===sel?"rgba(239,68,68,0.06)":"transparent",borderRadius:4}}>
+          <span style={{fontFamily:F,fontSize:11,color:cr.c===sel?"#fca5a5":"#e2e8f0",letterSpacing:1}}>{cr.c}</span>
+          <div style={{display:"flex",gap:2,alignItems:"center"}}><div style={{flex:1,position:"relative",height:8}}>
+            <div style={{position:"absolute",width:"100%",height:"100%",background:"rgba(30,41,59,0.5)",borderRadius:4}}/>
+            <div style={{position:"absolute",width:`${(cr.dpg/maxDpgRank)*100}%`,height:"100%",background:d>0.5?"#ef4444":d>0?"#f97316":"#22c55e",borderRadius:4}}/>
+            <div style={{position:"absolute",left:`${(cr.avg/maxDpgRank)*100}%`,top:-1,width:2,height:10,background:"#94a3b8",borderRadius:1}}/>
+          </div></div>
+          <span style={{textAlign:"right",fontFamily:F,fontSize:11,color:cr.dpg>cr.avg?"#ef4444":"#22c55e",fontWeight:700}}>{cr.dpg}</span>
+          <span style={{textAlign:"right",fontFamily:F,fontSize:11,color:"#64748b"}}>{cr.avg}</span>
+          <span style={{textAlign:"right",fontFamily:F,fontSize:11,color:d<=0?"#22c55e":d<=0.5?"#eab308":"#ef4444",fontWeight:700}}>{d>0?"+":""}{Math.round(d*10)/10}</span>
+        </div>);
+      })}
+    </div></div>
+
+    <Note color="#ef4444">💀 <strong>{sel}:</strong> {data.note}</Note>
+  </div>);
+}
+
+function ChampPool(){
+  const mx=Math.max(...CHAMPIONS.map(c=>c.g));
+  return (<div><h2 style={stH}>チャンピオンプール</h2><p style={stSub}>使用チャンピオン別の試合数・勝率・KDA。バーの色は勝率で変化。</p>
+    <div style={{...crd,padding:"0 12px"}}><div style={{display:"grid",gridTemplateColumns:"32px 1fr 36px 44px 36px",alignItems:"center",gap:6,padding:"8px 0",borderBottom:"1px solid rgba(148,163,184,0.12)"}}><div/><div style={{fontFamily:F,fontSize:9,color:"#475569"}}>チャンプ</div><div style={{textAlign:"right",fontFamily:F,fontSize:9,color:"#475569"}}>試合</div><div style={{textAlign:"right",fontFamily:F,fontSize:9,color:"#475569"}}>勝率</div><div style={{textAlign:"right",fontFamily:F,fontSize:9,color:"#475569"}}>KDA</div></div>
+    {CHAMPIONS.map((c,i)=>(<div key={i} style={{display:"grid",gridTemplateColumns:"32px 1fr 36px 44px 36px",alignItems:"center",gap:6,padding:"7px 0",borderBottom:i<CHAMPIONS.length-1?"1px solid rgba(148,163,184,0.06)":"none"}}><CI name={c.name} size={28}/><div><div style={{fontFamily:F,fontSize:12,color:"#e2e8f0",letterSpacing:1,marginBottom:2}}>{c.name}</div><Bar value={c.g} max={mx} color={wrC(c.wr)} h={4}/></div><div style={{textAlign:"right",fontFamily:F,fontSize:12,color:"#94a3b8"}}>{c.g}</div><div style={{textAlign:"right",fontFamily:F,fontSize:12,color:wrC(c.wr)}}>{c.wr}%</div><div style={{textAlign:"right",fontFamily:F,fontSize:12,color:c.kda>=2?"#86efac":"#ef4444"}}>{c.kda}</div></div>))}</div></div>);
+}
+
+function CoachingPlan(){
+  const [sec,setSec]=useState("priority");
+  const sections=[{id:"priority",label:"優先順位",icon:"🎯"},{id:"champs",label:"チャンプ指針",icon:"🗡"},{id:"matchups",label:"対面攻略",icon:"⚔"},{id:"deaths",label:"デス改善",icon:"💀"},{id:"checklist",label:"勝利チェック",icon:"✅"}];
+
+  const priorities=[
+    {p:"P1",title:"中盤（15-25分）のデスを減らす",desc:"全デスの37%が中盤。ローム判断・集団戦ポジショニングを映像分析。目標:30%以下。デス2回減で勝率5%改善見込み。",color:"#ef4444"},
+    {p:"P2",title:"Renektonの使い方を見直す",desc:"最多32試合で勝率50%（高ランク帯平均57.4%/61試合）。差は-7.4%に縮小したがまだ平均以下。レーンGD@10は+383で平均+364とほぼ同等。中盤以降の判断を改善。",color:"#eab308"},
+    {p:"P3",title:"Gwenをプールから外す",desc:"勝率16.7%（高ランク帯平均58.1%/43試合）KDA0.72。-41.4%の差。データ上明確に合っていない。即座に使用停止。",color:"#ef4444"},
+    {p:"P4",title:"得意チャンプを軸にピック",desc:"Gnar 勝率66.7%（+20.5%/78試合）、K'Sante 62.5%（+8.9%/97試合）。この2体中心にピック。",color:"#22c55e"},
+    {p:"P5",title:"レーン勝利→マクロ勝利の変換",desc:"vs Yone(GD+906→WR33%), vs Nasus(GD+1026→WR0%)。キル後タワー/ヘラルド意識。",color:"#3b82f6"},
+  ];
+
+  const champGuides=[
+    {champ:"Gnar",tier:"S",color:"#22c55e",build:"ストライドブレイカー → ブラッククリーバー。タンク対面ならBotRK先。",skill:"ミニGnarでハラス→ゲージ管理→メガGnarでオールイン。Eで追撃/逃げ。",playstyle:"序盤からレンジ差でCS有利を作る（現在GD@10=+548）。メガGnarのUltで集団戦を決める。TPタイミングが勝率に直結。",note:"高ランク帯平均を+20.2%上回る最強チャンプ。自信を持ってピック。"},
+    {champ:"K'Sante",tier:"A",color:"#86efac",build:"サンファイアイージス → アビスマスク or ソーンメイル。対面に応じてビルド。",skill:"Q3のノックアップ→W→Ult で対面を壁に叩きつける。UltのAll Out状態でキャリーを追う。",playstyle:"9分まで互角でOK（現在-17G@5分）。10分以降にスケールで逆転（+259G@10分）。焦らずファーム。",note:"高ランク帯平均+8.9%。序盤を耐えれば勝てる。無理なトレードは不要。"},
+    {champ:"Renekton",tier:"D",color:"#ef4444",build:"ゴアドリンカー or ストライドブレイカー → ブラッククリーバー → ステラックの篭手。",skill:"Fury50以上でW(スタン)→AA→Q→E離脱。Fury管理が最重要。",playstyle:"序盤はGD@10=+383で高ランク帯平均+225を上回る。問題は中盤以降。15分で勝ち+1036 vs 負け-58の差が大きい。",note:"勝率50%で高ランク帯平均65.6%を-15.6%下回る。レーンは勝てるが試合を勝ちに変換できていない。キル後のタワー/ヘラルドを徹底。改善しないならピック頻度を下げる。"},
+    {champ:"Ambessa",tier:"C",color:"#f97316",build:"トリニティフォース → デスダンス → ステラックの篭手。",skill:"パッシブのダッシュを活かした短いトレード。Ultで集団戦のエンゲージ。",playstyle:"序盤不安定（5分で-42G）。10分でようやく+128G。勝ち試合は15分+1037Gまで伸ばせるが、負け試合は-88G。",note:"勝率38.5%で高ランク帯平均45.9%を下回る。特にvs Rumble(0%)が致命的。Rumble対面ではピックを避ける。"},
+    {champ:"Rumble",tier:"C",color:"#f97316",build:"リーライクリスタルセプター → ゾーニャの砂時計。",skill:"Qの熱量管理。オーバーヒートしないようDanger Zone(50-80)を維持。UltのThe Equalizerで集団戦を制する。",playstyle:"GD@10=-6で高ランク帯平均+231を-237下回る。唯一高ランク帯平均以下のレーン。15分以降さらに悪化。",note:"勝率36.4%。KDA1.41。データは使うべきでないことを示している。プールから外すか、練習量を大幅に増やす。"},
+  ];
+
+  const matchupAdvice=[
+    {mu:"Renekton vs Yone",result:"GD@10=+906 → WR33%",early:"Fury W→Q→Eで短いトレードを繰り返す。Yoneの3rdQを避けてからオールイン。Lv3先行で強気に。",mid:"問題はここ。レーンで勝った後のローム判断が課題。TP差を作ってサイドで圧力。1stタワー後はグループせずスプリット継続。",late:"Yoneのスケールが上回る前にゲームを終わらせる。25分以降はYoneの方が強い。"},
+    {mu:"Ambessa vs Rumble",result:"GD@10=-190 → WR0%（4戦全敗）",early:"Rumbleの持続ダメージに対してAmbessaの短いトレードが噛み合わない。無理なトレードを避けてCS重視。",mid:"Rumbleのウルトでゾーニングされる。集団戦でRumbleのUltを避けてからエンゲージ。",late:"このマッチアップはピック段階で避けるべき。Rumble対面ではK'SanteかGnarを選択。"},
+    {mu:"Zaahen vs Nasus",result:"GD@10=+1026 → WR0%（2戦全敗）",early:"レーンは圧倒的に勝てる。CSフリーズで相手のファームを遅らせる。",mid:"Nasusのスケールを考慮し、15分までに1stタワーを折る。ヘラルドを必ず取る。リードをサイドに留めずチーム全体に還元。",late:"Nasusに追いつかれる前に試合を決める。中盤でのオブジェクト管理が全て。"},
+    {mu:"Gnar vs 全般",result:"GD@10=+548 → WR66.7%",early:"ミニGnarのAAレンジでハラス。ゲージが溜まったらメガGnarでオールイン→ダイブ。",mid:"TPでボットに介入。メガGnar状態でドラゴンファイトに参加。ヘラルド優先。",late:"メガGnarのUltで集団戦を決める。フランクからの5人Ult入れが理想。チャンプの強みを最大限に活かせている。"},
+  ];
+
+  const deathImprovement=[
+    {phase:"0-5分（122デス / 11.1%）",status:"⚠️ やや多い",tips:["Lv1のインベード/被インベードに注意。無理なリーシュをしない","Lv2先行を取れない場合は下がる。HP60%以下でのトレードは避ける","リバーのワードを2:30に設置。ジャングラーのLv3ガンクに備える"]},
+    {phase:"5-10分（162デス / 14.7%）",status:"⚠️ やや多い",tips:["相手ジャングラーのガンクルートを把握。6分以降はトリンケット温存しない","対面にキルされた直後の2回目デスを防ぐ（ティルトデス）。デス後はタワー下ファーム","TP復帰後の無理なリトレードを避ける。アイテム差を確認してから戦う"]},
+    {phase:"10-15分（211デス / 19.2%）",status:"🟡 注意",tips:["1stタワー折った後のオーバーチェイスでのデスを防ぐ","ヘラルド争いでの無理なスティールを避ける。人数差確認","ミッドローム時のワーディングを事前に行う。フェイスチェックしない"]},
+    {phase:"15-25分（409デス / 37.2%）",status:"🔴 最大の問題",tips:["集団戦前に自分の立ち位置を確認。フロントラインとバックラインの役割を意識する","5v5が揃わない状況での戦闘を避ける。味方のTP・Ult有無を確認してからエンゲージ","サイドレーンで深く押し過ぎない。マップを見てミッシングがいたら即引く","バロン・ドラゴン前の視界戦で先にデスしない。スイーパーでワード除去してから動く","数的不利（4v5等）では絶対に戦わない。ウェーブクリアして時間を稼ぐ"]},
+    {phase:"25分+（195デス / 17.7%）",status:"🟡 注意",tips:["終盤はデスが即敗北に繋がる。慎重にポジショニング","1人で敵ジャングルに入らない。フェイスチェック厳禁","エルダードラゴン/バロン争いでは先にフラッシュを切らない。相手の使用を確認してから"]},
+  ];
+
+  const winChecklist=[
+    {category:"レーニング（0-14分）",items:[
+      {check:"CS@10分が75以上",data:"現在: 勝ち76.2 / 負け69.3",status:true},
+      {check:"GD@10が+200G以上",data:"現在: 勝ち+499 / 負け+71",status:true},
+      {check:"0-10分のデスが1回以下",data:"勝ち試合のデスが少ない",status:false},
+      {check:"ファーストタワーに貢献",data:"プレートGold活用",status:false},
+    ]},
+    {category:"中盤（15-25分）",items:[
+      {check:"ヘラルドを取得（またはトレード）",data:"キル後のオブジェクト意識",status:false},
+      {check:"15-25分のデスが2回以下",data:"現在: 中盤デスが37.2%で最多",status:false},
+      {check:"TPを有効に使う（カウンターガンク/ボット介入）",data:"TP判断が勝率に直結",status:false},
+      {check:"サイドレーンで1stタワーを折る",data:"レーン勝利→タワーの変換",status:false},
+    ]},
+    {category:"終盤（25分+）",items:[
+      {check:"集団戦前に人数確認",data:"5v5以外では戦わない",status:false},
+      {check:"バロン/ドラゴン前に視界確保",data:"コントロールワード常備",status:false},
+      {check:"デスしない（1デス=敗北）",data:"終盤デス17.7%",status:true},
+    ]},
+  ];
+
+  return (<div><h2 style={stH}>コーチング & 改善計画</h2><p style={stSub}>データに基づく具体的な改善方法。タブを切り替えて詳細を確認。</p>
+    <div style={{display:"flex",gap:3,marginBottom:12,overflowX:"auto"}}>
+      {sections.map(s=>(<button key={s.id} onClick={()=>setSec(s.id)} style={{padding:"6px 10px",borderRadius:8,fontFamily:F,fontSize:10,letterSpacing:1,cursor:"pointer",background:sec===s.id?"rgba(139,92,246,0.2)":"rgba(30,41,59,0.5)",border:sec===s.id?"1px solid rgba(139,92,246,0.4)":"1px solid rgba(148,163,184,0.1)",color:sec===s.id?"#c4b5fd":"#64748b",whiteSpace:"nowrap"}}>{s.icon} {s.label}</button>))}
+    </div>
+
+    {sec==="priority"&&(
+      <div style={{background:"linear-gradient(135deg,rgba(99,102,241,0.08),rgba(168,85,247,0.08))",borderRadius:12,padding:"14px 16px",border:"1px solid rgba(139,92,246,0.2)"}}>{priorities.map((it,i)=>(<div key={i} style={{display:"flex",gap:10,padding:"10px 0",borderBottom:i<priorities.length-1?"1px solid rgba(148,163,184,0.06)":"none"}}><div style={{width:36,height:36,borderRadius:8,background:`${it.color}22`,border:`1px solid ${it.color}44`,display:"flex",alignItems:"center",justifyContent:"center",fontFamily:F,fontSize:14,fontWeight:700,color:it.color,flexShrink:0}}>{it.p}</div><div><div style={{fontFamily:F,fontSize:13,color:"#e2e8f0",letterSpacing:1,marginBottom:3}}>{it.title}</div><div style={{fontSize:11,color:"#94a3b8",lineHeight:1.7}}>{it.desc}</div></div></div>))}</div>
+    )}
+
+    {sec==="champs"&&(
+      <div>{champGuides.map((cg,i)=>(<div key={i} style={{...crd,marginBottom:8,borderLeft:`3px solid ${cg.color}`}}>
+        <div style={{display:"flex",alignItems:"center",gap:8,marginBottom:8}}><CI name={cg.champ} size={32}/><div><div style={{display:"flex",alignItems:"center",gap:6}}><span style={{fontFamily:F,fontSize:14,color:"#e2e8f0",letterSpacing:1}}>{cg.champ}</span><span style={{fontFamily:F,fontSize:10,padding:"1px 6px",borderRadius:4,background:`${cg.color}22`,color:cg.color,border:`1px solid ${cg.color}44`}}>{cg.tier}</span></div></div></div>
+        <div style={{marginBottom:6}}><div style={{fontFamily:F,fontSize:10,color:"#64748b",letterSpacing:1,marginBottom:3}}>🛠 ビルド</div><div style={{fontSize:11,color:"#94a3b8",lineHeight:1.6}}>{cg.build}</div></div>
+        <div style={{marginBottom:6}}><div style={{fontFamily:F,fontSize:10,color:"#64748b",letterSpacing:1,marginBottom:3}}>⚡ スキル運用</div><div style={{fontSize:11,color:"#94a3b8",lineHeight:1.6}}>{cg.skill}</div></div>
+        <div style={{marginBottom:6}}><div style={{fontFamily:F,fontSize:10,color:"#64748b",letterSpacing:1,marginBottom:3}}>🎮 立ち回り</div><div style={{fontSize:11,color:"#94a3b8",lineHeight:1.6}}>{cg.playstyle}</div></div>
+        <div style={{padding:"6px 10px",background:`${cg.color}11`,borderRadius:6,border:`1px solid ${cg.color}33`}}><div style={{fontSize:10,color:`${cg.color}cc`,lineHeight:1.6}}>📝 {cg.note}</div></div>
+      </div>))}</div>
+    )}
+
+    {sec==="matchups"&&(
+      <div>{matchupAdvice.map((ma,i)=>(<div key={i} style={{...crd,marginBottom:8}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:8}}>
+          <span style={{fontFamily:F,fontSize:13,color:"#e2e8f0",letterSpacing:1}}>{ma.mu}</span>
+          <span style={{fontSize:10,color:ma.result.includes("WR0")||ma.result.includes("WR33")?"#ef4444":"#eab308",fontFamily:F}}>{ma.result}</span>
+        </div>
+        <div style={{marginBottom:5}}><div style={{fontFamily:F,fontSize:10,color:"#22c55e",letterSpacing:1,marginBottom:2}}>🟢 序盤（0-14分）</div><div style={{fontSize:11,color:"#94a3b8",lineHeight:1.7,paddingLeft:8}}>{ma.early}</div></div>
+        <div style={{marginBottom:5}}><div style={{fontFamily:F,fontSize:10,color:"#eab308",letterSpacing:1,marginBottom:2}}>🟡 中盤（15-25分）</div><div style={{fontSize:11,color:"#94a3b8",lineHeight:1.7,paddingLeft:8}}>{ma.mid}</div></div>
+        <div><div style={{fontFamily:F,fontSize:10,color:"#ef4444",letterSpacing:1,marginBottom:2}}>🔴 終盤（25分+）</div><div style={{fontSize:11,color:"#94a3b8",lineHeight:1.7,paddingLeft:8}}>{ma.late}</div></div>
+      </div>))}</div>
+    )}
+
+    {sec==="deaths"&&(
+      <div>{deathImprovement.map((di,i)=>(<div key={i} style={{...crd,marginBottom:8,borderLeft:di.status.includes("最大")?"3px solid #ef4444":"3px solid rgba(148,163,184,0.2)"}}>
+        <div style={{display:"flex",alignItems:"center",justifyContent:"space-between",marginBottom:6}}>
+          <span style={{fontFamily:F,fontSize:12,color:"#e2e8f0",letterSpacing:1}}>{di.phase}</span>
+          <span style={{fontSize:10,fontFamily:F}}>{di.status}</span>
+        </div>
+        <div style={{paddingLeft:4}}>{di.tips.map((tip,j)=>(<div key={j} style={{display:"flex",gap:6,marginBottom:4}}><span style={{color:"#475569",fontSize:11,flexShrink:0}}>•</span><span style={{fontSize:11,color:"#94a3b8",lineHeight:1.6}}>{tip}</span></div>))}</div>
+      </div>))}</div>
+    )}
+
+    {sec==="checklist"&&(
+      <div>{winChecklist.map((wc,i)=>(<div key={i} style={{marginBottom:10}}>
+        <div style={{fontFamily:F,fontSize:12,color:"#a78bfa",letterSpacing:1,marginBottom:6}}>{wc.category}</div>
+        <div style={crd}>{wc.items.map((item,j)=>(<div key={j} style={{display:"flex",alignItems:"flex-start",gap:8,padding:"7px 0",borderBottom:j<wc.items.length-1?"1px solid rgba(148,163,184,0.06)":"none"}}>
+          <span style={{fontSize:14,flexShrink:0,marginTop:1}}>{item.status?"✅":"⬜"}</span>
+          <div><div style={{fontSize:12,color:"#e2e8f0",lineHeight:1.5}}>{item.check}</div><div style={{fontSize:10,color:"#64748b",marginTop:2}}>{item.data}</div></div>
+        </div>))}</div>
+      </div>))}</div>
+    )}
+  </div>);
+}
+
+function App(){
+  const [tab,setTab]=useState("vsavg");
+  const TABS=[{id:"vsavg",label:"vs 平均",icon:"🏅"},{id:"gold",label:"Gold推移",icon:"📈"},{id:"winlose",label:"勝ち/負け",icon:"⚡"},{id:"matchups",label:"対面別",icon:"🗡"},{id:"daily",label:"日別",icon:"📅"},{id:"deaths",label:"デス分析",icon:"💀"},{id:"pool",label:"チャンプ",icon:"🏆"},{id:"plan",label:"改善計画",icon:"🎯"}];
+  return (<div style={{minHeight:"100vh",background:"#080c16",color:"#f1f5f9",fontFamily:"'Noto Sans JP','Oswald',sans-serif"}}><style>{`@import url('https://fonts.googleapis.com/css2?family=Oswald:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap');@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}*{box-sizing:border-box}::-webkit-scrollbar{width:4px}::-webkit-scrollbar-thumb{background:#334155;border-radius:2px}`}</style>
+    <div style={{padding:"24px 16px 16px",background:"linear-gradient(180deg,rgba(239,68,68,0.06),transparent)",borderBottom:"1px solid rgba(148,163,184,0.06)"}}><div style={{maxWidth:700,margin:"0 auto",display:"flex",alignItems:"center",gap:14}}>
+      <div style={{width:48,height:48,borderRadius:12,background:"linear-gradient(135deg,#ef4444,#b91c1c)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:24}}>🎮</div>
+      <div><h1 style={{margin:0,fontFamily:F,fontSize:22,fontWeight:700,letterSpacing:3,color:"#e2e8f0"}}>MOMO ランクダッシュボード</h1><div style={{display:"flex",gap:8,fontSize:11,color:"#64748b",marginTop:3,flexWrap:"wrap"}}><span>{MOMO.riotId}</span><span>•</span><span>{MOMO.totalMatches}試合</span><span>•</span><span style={{color:wrC(MOMO.overall.winrate)}}>勝率{MOMO.overall.winrate}%</span><span>•</span><span>KDA {MOMO.overall.avg_kda}</span></div></div>
+    </div></div>
+    <div style={{maxWidth:700,margin:"0 auto",padding:"10px 14px 0"}}><div style={{display:"flex",gap:2,background:"rgba(15,23,42,0.6)",borderRadius:10,padding:3,border:"1px solid rgba(148,163,184,0.08)",overflowX:"auto"}}>{TABS.map(t=>(<button key={t.id} onClick={()=>setTab(t.id)} style={{flex:1,padding:"7px 2px",minWidth:0,background:tab===t.id?"rgba(239,68,68,0.15)":"transparent",border:tab===t.id?"1px solid rgba(239,68,68,0.3)":"1px solid transparent",borderRadius:7,cursor:"pointer",display:"flex",flexDirection:"column",alignItems:"center",gap:1}}><span style={{fontSize:11}}>{t.icon}</span><span style={{fontFamily:F,fontSize:8,fontWeight:700,letterSpacing:1,color:tab===t.id?"#fca5a5":"#475569"}}>{t.label}</span></button>))}</div></div>
+    <div style={{maxWidth:700,margin:"0 auto",padding:"6px 14px 50px",animation:"fadeIn 0.3s ease"}}>{tab==="vsavg"&&<VsAverage/>}{tab==="gold"&&<GoldCurve/>}{tab==="winlose"&&<WinLose/>}{tab==="matchups"&&<ChampMatchups/>}{tab==="daily"&&<DailyPerf/>}{tab==="deaths"&&<DeathAnalysis/>}{tab==="pool"&&<ChampPool/>}{tab==="plan"&&<CoachingPlan/>}</div>
+  </div>);
+}
+
+ReactDOM.createRoot(document.getElementById('app-root')).render(<App/>);
+</script>
+
+</body>
+</html>
